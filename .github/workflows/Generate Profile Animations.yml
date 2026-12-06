@@ -19,44 +19,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Generate Minesweeper Contribution SVGs
+        uses: abozanona/pacman-contribution-graph@main
         with:
-          node-version: '22'
+          github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          games: 'minesweeper'
 
-      - name: Generate Minesweeper Contribution SVGs (Light & Dark)
+      - name: Generate Rapier2D Contribution Gravity SVG
+        uses: flycran/github-gravity@v3
+        with:
+          username: ${{ github.repository_owner }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          text: LatterLetter
+          shape: square
+          output-path: dist/gravity.svg
+
+      - name: Deploy SVGs to orphan output branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p deploy
-          npx --yes pacman-contribution-graph \
-            --game minesweeper \
-            --username KHWLGH \
-            --platform github \
-            --gameTheme github \
-            --output deploy/minesweeper-light.svg
-          npx --yes pacman-contribution-graph \
-            --game minesweeper \
-            --username KHWLGH \
-            --platform github \
-            --gameTheme github-dark \
-            --output deploy/minesweeper-dark.svg
-
-      - name: Generate Rapier2D Contribution Gravity SVG
-        uses: flycran/github-gravity@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          username: KHWLGH
-          text: LatterLetter
-          shape: square
-          output-path: deploy/gravity.svg
-
-      - name: Publish SVGs to output branch
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./deploy
-          publish_branch: output
-          keep_files: false
-          force_orphan: true
+          cd dist
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b output
+          git add -A
+          git commit -m "chore: update profile animations [skip ci]"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output:output
